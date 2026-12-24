@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html ng-app="myApp">
+
+<head>
+
+    <title>Fiix No-SDK Documentation</title>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.4.2/css/all.css" integrity="sha384-/rXc/GQVaYpyDdyxK+ecHPVYJSN9bmVFBvjA/9eOB+pb3F2w2N6fc5qB9Ew5yIns"
+        crossorigin="anonymous">
+    <link rel="stylesheet" href="styles/prism.css" />
+    <link rel="stylesheet" href="css/guide.css" />
+    <link href="//fonts.googleapis.com/css?family=Roboto:400,400italic,700,700italic,500,500italic,300,300italic" rel="stylesheet"
+        type="text/css">
+    <style type='text/css'>
+        .toc {
+            border-left: .1em solid gainsboro;
+        }
+
+        .toc ul {
+            list-style-type: none;
+            margin: 0em auto;
+        }
+
+        .table-container {
+            padding: 0em 14em;
+        }
+
+        th {
+            background-color: ghostwhite;
+        }
+
+        table td,
+        table th {
+            padding: 1em;
+            border-right: .1em solid #ccc;
+            border-top: .1em solid #ccc;
+        }
+
+        table {
+            border-left: .1em solid #ccc;
+            border-bottom: .1em solid #ccc;
+            width: 100%;
+        }
+
+        table code {
+            border: none;
+        }
+
+        td ul {
+            padding: 0em auto;
+        }
+		
+        .code-container {
+            background: ghostwhite;
+            border: .1em solid #ccc;
+            border-radius: 1%;
+            overflow-x: scroll;
+        }
+    </style>
+
+    <!-- Explicit favicon -->
+    <link rel="shortcut icon" href="favicon.ico" />
+
+</head>
+<!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+<!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+<!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+
+<body style='overflow-x:hidden' ng-controller='ApiDocApp'>
+    <div class='header'>
+        <a href="https://www.fiixsoftware.com"><img src='images/Fiix-Rockwell_vertical_colour.png' style='vertical-align:middle;height:45px'><span
+                style='font-size:35px;font-weight:bold;display:inline-block;top:19px;position:fixed;margin-left:8px'>
+                Developers</span></a>
+    </div>
+    <div class='content'>
+        <h1>How to use the Fiix API without an SDK</h1>
+        <hr />
+        <h3>Table of Contents</h3>
+        <div class='toc'>
+            <ul>
+                <li><a href='#introduction'>Introduction</a></li>
+                <li><a href='#request_overview'>API Request Overview</a>
+                    <ul>
+                        <li><a href="#authentication">Authenticating a Request</a></li>
+                        <li><a href="#request-body">Request Body</a></li>
+                    </ul>
+                </li>
+                <li><a href='#response_structure'>API Response Structure</a>
+                    <ul>
+                        <li><a href="#error_response">Error Response</a></li>
+                    </ul>
+                </li>
+                <li><a href='#crud_request'>CRUD requests</a>
+                    <ul>
+                        <li><a href="#add_request">Add Request</a></li>
+                        <li><a href="#find_request">Find Request</a></li>
+                        <li><a href="#change_request">Change Request</a></li>
+                        <li><a href="#remove_request">Remove Request</a></li>
+                    </ul>
+                </li>
+                <li><a href='#crud_response'>CRUD responses</a>
+                    <ul>
+                        <li><a href="#add_response">Add/Change Response</a></li>
+                        <li><a href="#find_response">Find Response</a></li>
+                        <li><a href="#remove_response">Remove Response</a></li>
+                    </ul>
+                </li>
+
+                <li><a href='#rpc_request'>RPC requests</a></li>
+                <li><a href='#rpc_response'>RPC responses</a></li>
+                <li><a href="#file_upload">File Upload</a></li>
+                <li><a href='#further'>Further Details and Examples</a>
+                    <ul>
+                        <li><a href="#postman_collection">Use Postman Client to access Fiix API</a></li>
+                        <li><a href="#crud_example">CRUD example</a></li>
+                        <li><a href="#rpc_example">RPC example</a></li>
+                        <li><a href="#file_upload_example">File Upload example</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+        <a name="introduction"></a>
+        <h2>Introduction</h2>
+        <hr />
+        <div>
+            Fiix’s API can still be consumed without using one of our SDKs. In order to do this, this can be done by
+            making HTTP requests and receiving HTTP responses, and creating and parsing JSON payloads. This guide
+            assumes that you are familiar with making HTTP request, including defining URL parameters, request bodies,
+            and request headers, and receiving responses. Further it is expected you are familiar with construction and
+            parsing of JSON payloads.
+            <br><br>
+            Please note that while Fiix will frequently make changes to the API, every effort is taken to ensure that
+            these changes are additive and backwards compliant. As such, your implementation should ignore unrecognized
+            properties when parsing JSON.
+
+        </div>
+        <br>
+        <br>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="request_overview"></a>
+        <h2>API Request Overview</h2>
+        <hr />
+        <div>
+            All requests to Fiix’s API have a few things in common.
+            <br><br>
+            First, they are all to <code class="language-markup">https://[your subdomain].macmms.com/api/...</code>
+            <br><br>
+            They should all specify the following url parameters:
+            <br><br>
+            <div class="table-container">
+                <table>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <tr>
+                        <td><code class="language-markup">service</code></td>
+                        <td>Must always be <code class="language-markup">cmms</code></td>
+                    </tr>
+                    <tr>
+                        <td><code class="language-markup">timestamp</code></td>
+                        <td>The date and time the request was sent, in Unix Epoch milliseconds</td>
+                    </tr>
+                    <tr>
+                        <td><code class="language-markup">appKey</code></td>
+                        <td>Retrieved from your API Keys, starts with <code class="language-markup">macmmsackp</code>,
+                            not
+                            needed for guest/unauthenticated requests</td>
+                    </tr>
+                    <tr>
+                        <td><code class="language-markup">accessKey</code></td>
+                        <td>Retrieved from your API Keys, starts with <code class="language-markup">macmmsaakp</code>,
+                            not
+                            needed for guest/unauthenticated requests</td>
+                    </tr>
+                    <tr>
+                        <td><code class="language-markup">signatureMethod</code></td>
+                        <td>Must always be <code class="language-markup">HmacSHA256</code>, not needed for
+                            guest/unauthenticated requests</td>
+                    </tr>
+                    <tr>
+                        <td><code class="language-markup">signatureVersion</code></td>
+                        <td>Must always be <code class="language-markup">1</code>, not needed for guest/unauthenticated
+                            requests</td>
+                    </tr>
+                </table>
+            </div>
+            <br><br>
+            All requests must use the HTTP verb <code class="language-markup">POST</code>.
+            <br><br>
+            All requests must have a <code class="language-markup">Content-Type</code> header with a value of <code
+                class="language-markup">text/plain</code>.
+            <br><br>
+            All requests must be in UTF-8 encoding.
+        </div>
+        <br><br>
+
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+
+        <a name="authentication"></a>
+        <h3>Authenticating a Request</h3>
+        Most requests to Fiix APIs require authentication. Fiix does this by verifying a signature that must be
+        provided in the <code class="language-markup">Authorization</code> HTTP Header.
+        <br><br>
+        To generate the signature, first, be sure to include the URL parameters specified above. First generate a
+        secret spec using your api key’s secret key. Take the full URL, minus the protocol and protocol separator, and
+        generate the hmac using the secret spec.
+        <br><br>
+        Most languages have libraries to generate HMAC’s, it is recommended to use a well known and trusted library for
+        this rather than implement it yourself. The Java Fiix’s open source SDK uses to generate this is below, for
+        reference:
+        <br><br>
+        <div class="code-container">
+            <pre>
+                <code class="language-java">
+    //Message is request URI
+    String message = tp.uri; 
+    //Trim off protocol
+    if (message.indexOf("http://") == 0)
+    {
+        message = message.substring("http://".length()); 
+    }   
+    else if (message.indexOf("https://") == 0)
+    {
+        message = message.substring("https://".length()); 
+    } 
+    //Get Message bytes as UTF-8
+    byte[] messageBytes = message.getBytes("UTF-8"); 
+    //Get secret key bytes as UTF-8
+    byte[] credentialsSecretKeyBytes = getCredentials().getSecretKey().getBytes("UTF-8"); 
+    //generate the signing key
+    SecretKey signingKey = new SecretKeySpec(credentialsSecretKeyBytes, "HmacSHA256"); 
+    //generate the MAC
+    Mac mac = Mac.getInstance("HmacSHA256"); 
+    mac.init(signingKey); 
+    //get the signature
+    byte[] hmac = mac.doFinal(messageBytes);
+    String hmacString = new String(Hex.encodeHex(hmac)).toLowerCase(); 
+    return hmacString;
+                </code>
+            </pre>
+        </div>
+        <br><br>
+        A C# example for DotNet users is below
+        <br><br>
+        <div class="code-container">
+            <pre>
+                <code class="language-csharp">
+        static String getAuth()
+        {
+            String requestUri = getRequestUri();
+            if (requestUri.IndexOf("http://") == 0)
+            {
+                requestUri = requestUri.Substring(7);
+            }
+            else if (requestUri.IndexOf("https://") == 0)
+            {
+                requestUri = requestUri.Substring(8);
+            }
+
+            byte[] requestUriBytes = System.Text.Encoding.UTF8.GetBytes(requestUri);
+            String secretKey = getSecretKey();
+            byte[] secretKeyBytes = System.Text.Encoding.UTF8.GetBytes(secretKey);
+
+            HMACSHA256 hmac = new HMACSHA256(secretKeyBytes);
+            byte[] hashValue = hmac.ComputeHash(requestUriBytes);
+            return String.Concat(Array.ConvertAll(hashValue, x => x.ToString("X2"))).ToLower();
+
+        }
+
+        //Sample Request here
+        //You need to return the actual requestUri for Http Request
+        static String getRequestUri()
+        {
+            String appKey = "ABCDEFGHIJKLMNO";
+            String accessKey = "ONMLKJIHGFEDCBA";
+            String requestUri = String.Format("https://company.macmms.com/api/?appKey={0}&accessKey={1}&signatureMethod=HmacSHA256&signatureVersion=1", appKey, accessKey);
+            return requestUri;
+        }
+
+        //return appropriate secret key
+        static String getSecretKey()
+        {
+            return "S3CrEtK3y";
+        }
+                </code>
+            </pre>
+        </div>
+        <br><br>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="request-body"></a>
+        <h3>Request Body</h3>
+        All requests to the API are either CRUD Requests (CRUD stands for Create, Read, Update, Delete), or RPC
+        Requests (Remote Procedure Call). These requests must all be in JSON and have the following common fields:
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">_maCn</code></td>
+                    <td>For CRUD requests, the request class (e.g. <code class="language-markup">FindRequest</code>).
+                        For RPC requests, must be <code class="language-markup">RPCRequest</code>.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">requestId</code></td>
+                    <td>Optional field to indicate a consumer identifier for the request. This must be a number. It
+                        should not repeat within a 10 minute window, though Fiix does not enforce this. It is useful
+                        for debugging.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">requestSentUnixTime</code></td>
+                    <td>The date and time the request was sent, in Unix Epoch milliseconds</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">clientVersion</code></td>
+                    <td>An object detailing the client version. This should match to the sdk version available when you
+                        write your API integration.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">clientVersion.major</code></td>
+                    <td>Major version of the client.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">clientVersion.minor</code></td>
+                    <td>Minor version of the client.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">clientVersion.patch</code></td>
+                    <td>Patch version of the client.</td>
+                </tr>
+            </table>
+        </div>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="response_structure"></a>
+        <h2>API Response Structure</h2>
+        <hr />
+        All responses have a <code class="language-markup">Content-Type</code> header with a value of <code class="language-markup">text/plain;charset=utf-8</code>.
+        <br><br>
+        All response bodies will be in UTF-8 encoding.
+        <br><br>
+        All responses are in JSON and contain the property <code class="language-markup">_maCn</code> with a string
+        value of the appropriate response for
+        the request. Responses that return objects, e.g. FindResponse will contain an <code class="language-markup">objects</code>
+        property with an array of
+        the returned entities. Each of these entity representations will always at have the <code class="language-markup">id</code>
+        property, and a
+        <code class="language-markup">className</code> property defining the type of response returned. Additional
+        properties relevant to the response type
+        will also be included, details on these follow below.
+        <br><br>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="error_response"></a>
+        <h3>Error Response</h3>
+        In the case of an error occurring during the processing of a request, an error response will be returned.
+        <br><br>
+        This response will contain an <code class="language-markup">error</code> object with the following properties:
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">leg</code></td>
+                    <td>Indicates which part of the request processing failed, typically this will be <code class="language-markup">SERVER_REQUEST_PROCESS</code>.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">code</code></td>
+                    <td>An error code.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">message</code></td>
+                    <td>Any message attached to the error.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">stackTrace</code></td>
+                    <td>A stack trace of the issue encountered. Please be sure to include this if you suspect you have
+                        encountered an issue.</td>
+                </tr>
+            </table>
+        </div>
+        <br><br>
+        Please note that as our API is not RESTful, errors are still returned with a 200 HTTP Status. The presence of
+        the <code class="language-markup">error</code> object in the response object indicates whether the request was
+        successful or not.
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="crud_request"></a>
+        <h2>CRUD Request</h2>
+        <hr />
+        CRUD requests are used to retrieve or modify state within Fiix. All requests must be in JSON format, and
+        contain the field <code class="language-markup">className</code>. Please refer to the reference guide on the
+        details of these requests.
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">className</code></td>
+                    <td>The String representing the identifier for a specific Business Object.</td>
+                </tr>
+            </table>
+        </div>
+        <br><br>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="add_request"></a>
+        <h3>Add Request</h3>
+        Executes an add request, analogous to a CRUD create request, additional fields for this request are in the
+        table below.
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">fields</code></td>
+                    <td>The fields to be returned in the JSON Response. Each field is a String. The list is
+                        comma-separated.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">object</code></td>
+                    <td>The object representing the parameters to be used for the action to be run on the Business
+                        Object.</td>
+                </tr>
+            </table>
+        </div>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="find_request"></a>
+        <h3>Find Request</h3>
+        Executes a find request, analogous to a CRUD read request, additional fields for this request are in the table
+        below.
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">fields</code></td>
+                    <td>The fields to be returned in the JSON Response. Each field is a String. The list is
+                        comma-separated.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">filters</code></td>
+                    <td>An array of filters for restraining the query to objects matching some conditions.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">orderBy</code></td>
+                    <td>The field to use to sort the results.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">startIndex</code></td>
+                    <td>Offset used for the pagination of the results.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">maxObjects</code></td>
+                    <td>The number representing the limit of the number of items returned.</td>
+                </tr>
+            </table>
+        </div>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="change_request"></a>
+        <h3>Change Request</h3>
+        Executes a change request, analogous to a CRUD update request, additional fields for this request are in the
+        table below.
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">fields</code></td>
+                    <td>The fields to be returned in the JSON Response. Each field is a String. The list is
+                        comma-separated.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">object</code></td>
+                    <td>The object representing the parameters to be used for the action to be run on the Business
+                        Object.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">changeFields</code></td>
+                    <td>The fields that are to be used for the action. The list is comma-separated.</td>
+                </tr>
+            </table>
+        </div>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="remove_request"></a>
+        <h3>Remove Request</h3>
+        Executes a remove request, analogous to a CRUD delete request, additional fields for this request are in the
+        table below.
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">id</code></td>
+                    <td>The id representing the specific instance of the Business object to run the action on.</td>
+                </tr>
+            </table>
+        </div>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="crud_response"></a>
+        <h2>CRUD Response</h2>
+        <hr />
+        All CRUD Responses share 3 common properties:
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">_maCn</code></td>
+                    <td>A string value of the appropriate response type for the request.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">serverVersion</code></td>
+                    <td>The object describing the API version with several properties, including major, minor, patch,
+                        and preRelease versions.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">error</code></td>
+                    <td>The object representing detailed information if the Request fails. Details include: leg,
+                        message, code, stackTrace. See the Failure Response case below for more details.</td>
+                </tr>
+            </table>
+        </div>
+        <br><br>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="add_response"></a>
+        <h3>Add/Change Response</h3>
+        The Add and Change responses have identical JSON structure, consisting of the added or updated object and the
+        count.
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">object</code></td>
+                    <td>The object representing the Response object according to the action to be run on the Business
+                        Object. This Response object may contain several properties including className, id,
+                        strDescription, strName, and more.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">count</code></td>
+                    <td> The integer representing the number of objects returned in the Response Object.</td>
+                </tr>
+            </table>
+        </div>
+        <br />
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="find_response"></a>
+        <h3>Find Response</h3>
+        The Find responses shares a similar JSON structure.
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">objects</code></td>
+                    <td>The array of objects representing the Response object according to the action to be run on the
+                        Business Object. This Response object may contain several properties including className, id,
+                        strDescription, strName, and more.</td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">totalObjects</code></td>
+                    <td> The integer representing the number of objects returned in the Response Object.</td>
+                </tr>
+            </table>
+        </div>
+        <br />
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="remove_response"></a>
+        <h3>Remove Response</h3>
+        The Response object may include the following properties:
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">count</code></td>
+                    <td>The integer representing the number of objects returned in the Response Object.</td>
+                </tr>
+            </table>
+        </div>
+        <br><br>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="rpc_request"></a>
+        <h2>RPC Request</h2>
+        <hr />
+        All RPC requests consist of 3 properties
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">name</code></td>
+                    <td>The String representing the identifier for a specific Business Object. Supported RPC names
+                        include:
+                        <code class="language-markup">Calendar</code>, <code class="language-markup">DashboardWidget</code>,
+                        <code class="language-markup">GetAccessibleSites</code>, <code class="language-markup">GetTimezone</code>,
+                        <code class="language-markup">Ping</code>
+                    </td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">action</code></td>
+                    <td>The String representing the identifier for a specific Business Object method.
+                    </td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">parameters</code></td>
+                    <td>The object representing the properties to be used when executing the method.
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <br><br>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="rpc_response"></a>
+        <h2>RPC Response</h2>
+        <hr />
+        Upon executing a successful RPC Request, the Response returns a RPC Response object. In this case, see the
+        below table and the code example on the right to see the returned object.
+        <br><br>
+        The Response object may include the following properties:
+        <br><br>
+        <div class="table-container">
+            <table>
+                <th>Name</th>
+                <th>Description</th>
+                <tr>
+                    <td><code class="language-markup">serverVersion</code></td>
+                    <td>The object describing the API version with several properties, including major, minor, patch,
+                        and preRelease versions.
+                    </td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">object</code></td>
+                    <td>The object representing the Response object according to the action to be run on the Business
+                        Object. This Response object may contain several properties including className, id,
+                        strDescription, strName, and more.
+                    </td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">count</code></td>
+                    <td>The integer representing the number of objects returned in the Response Object.
+                    </td>
+                </tr>
+                <tr>
+                    <td><code class="language-markup">error</code></td>
+                    <td>The object representing detailed information if the Request fails. Details include: leg,
+                        message, code, stackTrace. See the Failure Response case below for more details.
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <br><br>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="file_upload"></a>
+        <h2>File Upload</h2>
+        <hr />
+        This HTTP call provides the ability to add files to Work Orders, Assets, Purchase Orders via the API.
+        You can add either a single file or multiple files, each belonging to the same or different entity. Unlike the traditional calls, the inputs are to be sent as form data (multipart/form-data).
+        <br>At least two form data parts are required in the request:
+        <ol>
+            <li>One form-data part with the key name descriptions that uses the string data type. This form-part contains the JSON string payload of the FileDescription array, with one FileDescription object for each file you want to upload. This is common for all of the files to be uploaded and should be specified once per request. Each FileDescription object should contain the following properties.:
+                <div class="table-container">
+                    <table>
+                        <th>Property Name</th>
+                        <th>Description</th>
+                    <tr>
+                        <td><code class="language-markup">sourceInfo</code></td>
+                        <td>This can have either of 3 values: <code>PURCHASE_ORDER_INFO</code> for files that are to be uploaded to a Purchase Order, <code>ASSET_INFO</code> for files that are to be uploaded to an Asset, <code>WORK_ORDER_INFO</code> for files that are to be uploaded to a Work Order</td>
+                    </tr>
+                    <tr>
+                        <td><code class="language-markup">sourceIdString</code></td>
+                        <td>The actual ID of the Purchase Order, Asset, or Work Request the file should be uploaded to.</td>
+                    </tr>
+                    <tr>
+                        <td><code class="language-markup">fieldName</code></td>
+                        <td>The key name the file will be uploaded against. See the example for details.</td>
+                    </tr>
+                    </table>
+                </div>
+                Note that these properties must be supplied once per file, per object you're uploading the file to. This means that if the same file needs to be uploaded to multiple objects, create one property set per object. <br>
+            </li>
+            <li>The file carrying binary parts is expected to have carefully chosen, distinct key names that match the <code>descriptions.fieldName</code> in the JSON string. Note that this form-data part should be supplied for each file you're uploading.</li>
+        </ol>
+        This means that for N files being uploaded, 1+N form-data parts are required in total: one for the JSON descriptions payload, and the rest for the binary files payload.
+        <br>See the example section for more information.
+
+        <br><br>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="further"></a>
+        <h2>Further Details and Examples</h2>
+        <hr />
+        <br>
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <a name="postman_collection"></a>
+        <h3>Use Postman Client to access Fiix API</h3>
+        Please download and import the request collection in your Postman client from <a
+            href="fiix-API-access-via-HTTP-client.postman_collection.json" download="fiix-api-collection">here</a>
+        <br>
+        <br>
+        After importing the collection please follow the instructions below:
+        <br>
+        <ol>
+            <li>
+                <div>Edit the collection</div><br>
+                <div><img src="images/edit-collections.png" alt="edit-collection"></div>
+            </li>
+            <li>
+                <div>Navigate to the <i>pre-request scripts</i> section and make sure it's populated as displayed below<br>
+                    this is where the <b>Authorization</b> header is computed
+                </div><br>
+                <div><img src="images/pre-request-script.png" alt="pre-request-script"></div><br>
+                <div>The script above computes the <b>Authorization</b> header and places the token value in a variable named
+                    <b><i>auth</i></b>
+                </div><br>
+                <div><img src="images/auth-header.png" alt="auth-header" width="787px;"></div><br>
+            </li>
+            <li>
+                <div>Navigate to the <i>variables</i> section and set the variables as per your tenant's configuration<br> 
+                    Checkout section on <a href="guide.html#api_keys">How to get your API access keys ?</a></div><br>
+                <div><img src="images/script-variables.png" alt="script-variables"></div><br>
+            </li>
+            <li>
+                <div>That's it, now let's fire our first API request to create an Account; a successful response should return
+                    <b>id</b> field of the created Account, <br>
+                    as show below</div><br>
+                <div><img src="images/add-account-response.png" alt="add-account-response" width="787px;"></div>
+            </li>
+        </ol>
+
+        <br>
+        <a name="crud_example"></a>
+        <h3>CRUD Example</h3>
+        The following is an example of an Add request sent to
+        <br><br>
+        <code class="language-markup">https://[your subdomain].macmms.com/api/?service=cmms<br>&Tab;&<b></b>appKey=[your app key]<br>&Tab;&accessKey=[your access key]<br>&Tab;&signatureMethod=HmacSHA256<br>&Tab;&signatureVersion=1</code>
+        <br><br>
+        <table style="table-layout:fixed;">
+        	<tr>
+            <th>JSON</th>
+            <th>Description</th>
+            </tr>
+       		<tr>
+                <td> Add Request Body(Example):
+                    <div class="code-container">
+                        <pre>
+                            <code class="language-javascript">
+    {
+	  "_maCn" : "AddRequest",
+	  "clientVersion" : {
+	    "major" : 2,
+	    "minor" : 8,
+	    "patch" : 1
+	  },
+	  "className": "Account",
+	  "fields": "id, strCode, strDescription",
+	   "object": {
+	        "strCode": "Account1",
+	        "strDescription": "Checking Account",
+	        "className": "Account"
+	    }
+	}
+                            </code>
+                        </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type<br><br>
+                    <code class="language-markup">fields</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the fields that will
+                    be added within the new<br><br>
+                    <code class="language-markup">className</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the Object to be
+                    created<br><br>
+                    <code class="language-markup">object</code>: &nbsp;&nbsp;&nbsp;&nbsp;Provides the values for the
+                    object, using the fields
+                    described previously ("id" is generated and therefore does not need to be specified)<br><br>
+                </td>
+            </tr>
+            <tr>
+	            <td colspan="2">
+	            	Curl request:
+			        <div class="code-container" >
+			            <pre>
+			                <code class="language-shell">
+$ curl -d '{"_maCn":"AddRequest","clientVersion":{"major":2,"minor":8,"patch":1},"fields":"id, strCode, strDescription","className":"Account","object":{"strCode":"Account1","strDescription":"Checking Account","className":"Account"}}' -H "Content-Type: text/plain" -H "Authorization: myAuthorisationKey" -X POST "http://mydomain.fiixserver.com/api/?appKey=myAppKey&accessKey=myAccessKey&signatureMethod=HmacSHA256&signatureVersion=1"
+			                </code>
+			            </pre>
+			        </div>
+	            </td>
+            </tr>
+            <tr>
+                <td> Add Response Body (Example):
+                    <div class="code-container">
+                        <pre>
+                                <code class="language-javascript">
+    {
+	  "_maCn" : "AddResponse",
+	  "serverVersion" : {
+	    "major" : 2,
+	    "minor" : 3,
+	    "patch" : 1,
+	    "preRelease" : "alpha"
+	  },
+	  "sync" : {
+	    "revision" : 0,
+	    "needToSync" : false,
+	    "dateLastUpdated" : 1560885219000
+	  },
+	  "object" : {
+	    "className" : "Account",
+	    "id" : 57138,
+	    "strCode" : "Account1",
+	    "strDescription" : "Checking Account",
+	    "strUniqueKey" : "Account1",
+	    "new" : false,
+	    "uideleted" : false,
+	    "dirty" : false
+	  },
+	  "count" : 1
+	}
+                                </code>
+                          </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type.<br><br>
+                    <code class="language-markup">serverVersion</code>: &nbsp;&nbsp;&nbsp;&nbsp;Provides information
+                    about the server returning the response.<br><br>
+                    <code class="language-markup">object</code>: &nbsp;&nbsp;&nbsp;&nbsp; The newly added object.<br><br>
+                    <code class="language-markup">count</code>: &nbsp;&nbsp;&nbsp;&nbsp; The count of added object(s).<br><br>
+                </td>
+            </tr>
+            <tr>
+                <td> Find Request Body(Example):
+                    <div class="code-container">
+                        <pre>
+                            <code class="language-javascript">
+    {
+	  "_maCn" : "FindRequest",
+	  "clientVersion" : {
+	    "major" : 2,
+	    "minor" : 8,
+	    "patch" : 1
+	  },
+	  "className": "Account",
+	  "fields": "id, strCode, strDescription"
+	}
+                            </code>
+                        </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type.<br><br>
+                    <code class="language-markup">fields</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the fields that will
+                    be returned in search results. <br><br>
+                    <code class="language-markup">className</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the Object type to be
+                    searched and returned.<br><br>
+                    
+                </td>
+            </tr>
+            <tr>
+                <td> Find Response Body (Example):
+                    <div class="code-container">
+                        <pre>
+                                <code class="language-javascript">
+    {
+	  "_maCn" : "FindResponse",
+	  "serverVersion" : {
+	    "major" : 2,
+	    "minor" : 3,
+	    "patch" : 1,
+	    "preRelease" : "alpha"
+	  },
+	  "sync" : {
+	    "revision" : 0,
+	    "needToSync" : false,
+	    "dateLastUpdated" : 1560885219000
+	  },
+	  "objects" : [ {
+	    "className" : "Account",
+	    "id" : 36380,
+	    "strCode" : "102995",
+	    "strDescription" : "Inventory : MRO Inventory : MRO Inventory - Spare Parts",
+	    "strUniqueKey" : "102995",
+	    "new" : false,
+	    "uideleted" : false,
+	    "dirty" : false
+	  } ],
+	  "totalObjects" : 1
+	}
+                                </code>
+                          </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type.<br><br>
+                    <code class="language-markup">serverVersion</code>: &nbsp;&nbsp;&nbsp;&nbsp;Provides information
+                    about the server returning the response.<br><br>
+                    <code class="language-markup">objects</code>: &nbsp;&nbsp;&nbsp;&nbsp; The result of the search. <br><br>
+                    <code class="language-markup">totalObjects</code>: &nbsp;&nbsp;&nbsp;&nbsp; The count of returned object(s) in search result.<br><br>
+                </td>
+            </tr>
+        	
+        	<tr>
+                <td> Filter Find Request Body(Example):
+                    <div class="code-container">
+                        <pre>
+                            <code class="language-javascript">
+    {
+	  "_maCn" : "FindRequest",
+	  "clientVersion" : {
+	    "major" : 2,
+	    "minor" : 8,
+	    "patch" : 1
+	  },
+	  "className": "Account",
+	  "fields": "id, strCode, strDescription",
+	  "filters": [{"ql": "id in (?,?)", "parameters" : [36380,36381]}]
+	}
+                            </code>
+                        </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type.<br><br>
+                    <code class="language-markup">fields</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the fields that will
+                    be returned in search results. <br><br>
+                    <code class="language-markup">filters</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies filter/query instructions 
+                    along side the required parameter values.<br><br>
+                    <code class="language-markup">className</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the Object type to be
+                    searched and returned<br><br>
+                    
+                </td>
+            </tr>
+            <tr>
+                <td> Filter Find Response Body (Example):
+                    <div class="code-container">
+                        <pre>
+                                <code class="language-javascript">
+	{
+	  "_maCn" : "FindResponse",
+	  "serverVersion" : {
+	    "major" : 2,
+	    "minor" : 3,
+	    "patch" : 1,
+	    "preRelease" : "alpha"
+	  },
+	  "sync" : {
+	    "revision" : 0,
+	    "needToSync" : false,
+	    "dateLastUpdated" : 1560885219000
+	  },
+	  "objects" : [ {
+	    "className" : "Account",
+	    "id" : 36380,
+	    "strCode" : "102995",
+	    "strDescription" : "Inventory : MRO Inventory : MRO Inventory - Spare Parts",
+	    "strUniqueKey" : "102995",
+	    "new" : false,
+	    "uideleted" : false,
+	    "dirty" : false
+	  } ],
+	  "totalObjects" : 1
+	}
+                                </code>
+                          </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type.<br><br>
+                    <code class="language-markup">serverVersion</code>: &nbsp;&nbsp;&nbsp;&nbsp;Provides information
+                    about the server returning the response.<br><br>
+                    <code class="language-markup">objects</code>: &nbsp;&nbsp;&nbsp;&nbsp; The result of the search. <br><br>
+                    <code class="language-markup">totalObjects</code>: &nbsp;&nbsp;&nbsp;&nbsp; The count of object(s) in the search result.<br><br>
+                </td>
+            </tr>
+  
+          	<tr>
+                <td> FullText Find Request Body(Example):
+                    <div class="code-container">
+                        <pre>
+                            <code class="language-javascript">
+	{
+	  "_maCn" : "FindRequest",
+	  "clientVersion" : {
+	    "major" : 2,
+	    "minor" : 8,
+	    "patch" : 1
+	  },
+	  "className": "Account",
+	  "fields": "id, strCode, strDescription",
+	  "filters": [{"fields": "strCode,strDescription", "fullText" : "mro"}]
+	}
+                            </code>
+                        </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type.<br><br>
+                    <code class="language-markup">fields</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the fields that will
+                    be returned in search results. <br><br>
+                    <code class="language-markup">filters</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies fulltext filter instructions 
+                    to be used in the query.<br><br>
+                    <code class="language-markup">filters.fields</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the comma separated list 
+                    of fields on which the fulltext query is to be applied.<br><br>
+                    <code class="language-markup">filters.fullText</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the fulltext search keyword.<br><br>
+                    <code class="language-markup">className</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the Object type to be
+                    searched and returned<br><br>
+                    
+                </td>
+            </tr>
+            <tr>
+                <td> FullText Find Response Body (Example):
+                    <div class="code-container">
+                        <pre>
+                                <code class="language-javascript">
+	{
+	  "_maCn" : "FindResponse",
+	  "serverVersion" : {
+	    "major" : 2,
+	    "minor" : 3,
+	    "patch" : 1,
+	    "preRelease" : "alpha"
+	  },
+	  "sync" : {
+	    "revision" : 0,
+	    "needToSync" : false,
+	    "dateLastUpdated" : 1560885219000
+	  },
+	  "objects" : [ {
+	    "className" : "Account",
+	    "id" : 36380,
+	    "strCode" : "102995",
+	    "strDescription" : "Inventory : MRO Inventory : MRO Inventory - Spare Parts",
+	    "strUniqueKey" : "102995",
+	    "new" : false,
+	    "dirty" : false,
+	    "uideleted" : false
+	  } ],
+	  "totalObjects" : 1
+	}
+                                </code>
+                          </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type.<br><br>
+                    <code class="language-markup">serverVersion</code>: &nbsp;&nbsp;&nbsp;&nbsp;Provides information
+                    about the server returning the response.<br><br>
+                    <code class="language-markup">objects</code>: &nbsp;&nbsp;&nbsp;&nbsp; The result of the search. <br><br>
+                    <code class="language-markup">totalObjects</code>: &nbsp;&nbsp;&nbsp;&nbsp; The count of object(s) in the search result.<br><br>
+                </td>
+            </tr>
+  
+  
+        	<tr>
+                <td> Change Request Body(Example):
+                    <div class="code-container">
+                        <pre>
+                            <code class="language-javascript">
+    {
+	  "_maCn" : "ChangeRequest",
+	  "clientVersion" : {
+	    "major" : 2,
+	    "minor" : 8,
+	    "patch" : 1
+	  },
+	  "className": "Account",
+	  "fields": "id, strCode, strDescription",
+	  "changeFields": "strCode, strDescription",
+	   "object": {
+	   		"id":57138,
+	        "strCode": "Account2",
+	        "strDescription": "Checking Account (edited)",
+	        "className": "Account"
+	    }
+	}
+                            </code>
+                        </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type<br><br>
+                    <code class="language-markup">fields</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the fields that will
+                    be returned in response results. <br><br>
+                    <code class="language-markup">changeFields</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies comma separated 
+                    list of fields to be edited.<br><br>
+                    <code class="language-markup">className</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the Object type to be
+                    edited.<br><br>
+                    
+                </td>
+            </tr>
+            <tr>
+                <td> Change Response Body (Example):
+                    <div class="code-container">
+                        <pre>
+                            <code class="language-javascript">
+    {
+	  "_maCn" : "ChangeResponse",
+	  "serverVersion" : {
+	    "major" : 2,
+	    "minor" : 3,
+	    "patch" : 1,
+	    "preRelease" : "alpha"
+	  },
+	  "sync" : {
+	    "revision" : 0,
+	    "needToSync" : false,
+	    "dateLastUpdated" : 1560885219000
+	  },
+	  "object" : {
+	    "className" : "Account",
+	    "id" : 57138,
+	    "strCode" : "Account2",
+	    "strDescription" : "Checking Account (edited)",
+	    "strUniqueKey" : "Account2",
+	    "new" : false,
+	    "uideleted" : false,
+	    "dirty" : false
+	  },
+	  "count" : 1
+	}
+                               </code>
+                          </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type.<br><br>
+                    <code class="language-markup">serverVersion</code>: &nbsp;&nbsp;&nbsp;&nbsp;Provides information
+                    about the server returning the response<br><br>
+                    <code class="language-markup">object</code>: &nbsp;&nbsp;&nbsp;&nbsp; Final state of Object that was edited. <br><br>
+                    <code class="language-markup">count</code>: &nbsp;&nbsp;&nbsp;&nbsp; The count of edited object(s).<br><br>
+                </td>
+            </tr>
+        	
+        	<tr>
+                <td> Batch Request Body(Example):
+                    <div class="code-container">
+                        <pre>
+                            <code class="language-javascript">
+    {
+	  "_maCn" : "BatchRequest",
+	  "clientVersion" : {
+	    "major" : 2,
+	    "minor" : 8,
+	    "patch" : 1
+	  },
+	  "requests": [
+		{
+			"_maCn" : "FindRequest",
+			"className": "Account",
+			"fields": "id, strCode, strDescription"
+		},{
+			"_maCn" : "FindRequest",
+			"className": "PurchaseOrder",
+			"fields": "id, intCode, intPurchaseOrderStatusID, intSupplierID",
+			"filters": [{"ql": "intSupplierID > ? and intSupplierID < ?", "parameters" : [259605, 259610]}]
+		}
+	  ]
+	}
+                            </code>
+                        </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type.<br><br>
+                    <code class="language-markup">requests</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the set of requests that are to be executed within the batch operation. <br><br>
+                    <code class="language-markup">fields</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the fields that will
+                    be returned in response results. <br><br>
+                    <code class="language-markup">filters</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies filter/query instructions 
+                    along side the required parameter values.<br><br>
+                    <code class="language-markup">className</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the Object type to be
+                    edited.<br><br>
+                    
+                </td>
+            </tr>
+            <tr>
+                <td> Batch Response Body (Example):
+                    <div class="code-container">
+                        <pre>
+                                <code class="language-javascript">
+    {
+	  "_maCn" : "BatchResponse",
+	  "serverVersion" : {
+	    "major" : 2,
+	    "minor" : 3,
+	    "patch" : 1,
+	    "preRelease" : "alpha"
+	  },
+	  "sync" : {
+	    "revision" : 0,
+	    "needToSync" : false,
+	    "dateLastUpdated" : 1560885219000
+	  },
+	  "responses" : [ {
+	    "_maCn" : "FindResponse",
+	    "objects" : [ {
+	      "className" : "Account",
+	      "id" : 36380,
+	      "strCode" : "102995",
+	      "strDescription" : "Inventory : MRO Inventory : MRO Inventory - Spare Parts",
+	      "strUniqueKey" : "102995",
+	      "new" : false,
+	      "uideleted" : false,
+	      "dirty" : false
+	    }, {
+	      "className" : "Account",
+	      "id" : 57138,
+	      "strCode" : "Account1",
+	      "strDescription" : "Checking Account",
+	      "strUniqueKey" : "Account1",
+	      "new" : false,
+	      "uideleted" : false,
+	      "dirty" : false
+	    } ],
+	    "totalObjects" : 2
+	  }, {
+	    "_maCn" : "FindResponse",
+	    "objects" : [ {
+	      "className" : "PurchaseOrder",
+	      "id" : 184338,
+	      "intCode" : 25331,
+	      "intPurchaseOrderStatusID" : 104032,
+	      "intSupplierID" : 259607,
+	      "statusId" : 104032,
+	      "new" : false,
+	      "uideleted" : false,
+	      "dirty" : false
+	    },
+	    ..
+	    ..
+	    ..
+	    ..
+	     {
+	      "className" : "PurchaseOrder",
+	      "id" : 145385,
+	      "intCode" : 21249,
+	      "intPurchaseOrderStatusID" : 104032,
+	      "intSupplierID" : 259609,
+	      "statusId" : 104032,
+	      "new" : false,
+	      "uideleted" : false,
+	      "dirty" : false
+	    } ],
+	    "totalObjects" : 109
+	  } ]
+	}
+                                </code>
+                          </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type<br><br>
+                    <code class="language-markup">responses</code>: &nbsp;&nbsp;&nbsp;&nbsp;A corresponding set of responses to the set of requests in the batch. <br><br>
+                    <code class="language-markup">serverVersion</code>: &nbsp;&nbsp;&nbsp;&nbsp;Provides information
+                    about the server returning the response<br><br>
+                    <code class="language-markup">objects</code>: &nbsp;&nbsp;&nbsp;&nbsp; The result of the search. <br><br>
+                </td>
+            </tr>
+        	    
+        	        	
+        	<tr>
+                <td> Remove Request Body(Example):
+                    <div class="code-container">
+                        <pre>
+                            <code class="language-javascript">
+    {
+	  "_maCn" : "RemoveRequest",
+	  "clientVersion" : {
+	    "major" : 2,
+	    "minor" : 8,
+	    "patch" : 1
+	  },
+	  "className": "Account",
+	   "id":58916
+	}
+                            </code>
+                        </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type.<br><br>
+                    <code class="language-markup">className</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the Object type to be
+                    deleted.<br><br>
+                    <code class="language-markup">id</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the id of the Object to be
+                    deleted.<br><br>
+                    
+                </td>
+            </tr>
+            <tr>
+                <td> Delete Response Body (Example):
+                    <div class="code-container">
+                        <pre>
+                                <code class="language-javascript">
+    {
+	  "_maCn" : "RemoveResponse",
+	  "serverVersion" : {
+	    "major" : 2,
+	    "minor" : 3,
+	    "patch" : 1,
+	    "preRelease" : "alpha"
+	  },
+	  "sync" : {
+	    "revision" : 0,
+	    "needToSync" : false,
+	    "dateLastUpdated" : 1560885219000
+	  },
+	  "count" : 1
+	}
+                                </code>
+                          </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type<br><br>
+                    <code class="language-markup">serverVersion</code>: &nbsp;&nbsp;&nbsp;&nbsp;Provides information
+                    about the server returning the response<br><br>
+                    <code class="language-markup">count</code>: &nbsp;&nbsp;&nbsp;&nbsp; Count of deleted object(s). <br><br>
+                </td>
+            </tr>
+        
+        </table>   
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <!---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+        <hr />
+        <br><br>
+        <a name="rpc_example"></a>
+        <h3>RPC Example</h3>
+        The following is an example of a request sent to
+        <br><br>
+        <code class="language-markup">https://[your subdomain].macmms.com/api/?service=cmms<br>&Tab;&<b></b>appKey=[your app key]<br>&Tab;&accessKey=[your access key]<br>&Tab;&signatureMethod=HmacSHA256<br>&Tab;&signatureVersion=1</code>
+        <br><br>
+        <table>
+        	<tr>
+            <th>JSON</th>
+            <th>Description</th>
+            </tr>
+            <tr>
+                <td> Request Body:
+                    <div class="code-container">
+                        <pre>
+                            <code class="language-javascript">
+    {
+        "_maCn": "RpcRequest",
+        "clientVersion": {
+            "major": &lt;major_version&gt;,
+            "minor": &lt;minor_version&gt;,
+            "patch": &lt;patch_version&gt;
+        },
+        "name": "Ping",
+        "action": "Ping"
+    }
+                            </code>
+                        </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type<br><br>
+                    <code class="language-markup">name</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies which RPC object to
+                    call<br><br>
+                    <code class="language-markup">action</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies which method to call<br><br>
+                    <code class="language-markup">parameters</code>: &nbsp;&nbsp;&nbsp;&nbsp; Provides the parameters
+                    of that said method (not required in this example)<br><br>
+                </td>
+            </tr>
+            <tr>
+                <td> Response Body:
+                    <div class="code-container">
+                        <pre>
+                                <code class="language-javascript">
+    {
+        "_maCn" : "RpcResponse",
+        "serverVersion" : {
+            ...
+            ...
+        }
+    }
+                                </code>
+                            </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the request type<br><br>
+                    <code class="language-markup">serverVersion</code>: &nbsp;&nbsp;&nbsp;&nbsp;Provides information
+                    about the server returning the response<br><br>
+                    <code class="language-markup">object</code>: &nbsp;&nbsp;&nbsp;&nbsp;No object is returned by this
+                    Ping request<br><br>
+                </td>
+            </tr>
+        </table>
+        <h4>Curl request</h4>
+        <div class="code-container">
+            <pre>
+                            <code class="language-shell">
+    $ curl -d '{"_maCn":"RpcRequest","clientVersion":{"major":[major_version],"minor":[minor_version],"patch":[patch_version]},"name":"Ping","action":"Ping"}' -H "Content-Type: text/plain" -X POST [url]&nbsp;&nbsp;&nbsp;&nbsp;
+                            </code>
+                        </pre>
+        </div>
+        <br><br>
+        <a name="file_upload_example"></a>
+        <h3>File Upload Example</h3>
+        The following is an example of a request sent to
+        <br><br>
+        <code class="language-markup">https://[your subdomain].macmms.com/api/upload?action=uploadFile<br>&Tab;&<b></b>appKey=[your app key]<br>&Tab;&accessKey=[your access key]<br>&Tab;&signatureMethod=HmacSHA256<br>&Tab;&signatureVersion=1</code>
+        <br><br>
+        <table>
+            <tr>
+                <th>JSON</th>
+                <th>Description</th>
+            </tr>
+            <tr>
+                <td> Request Body:
+                    <div class="code-container">
+                        <pre>
+                            <code class="language-javascript">
+{
+var formData = new FormData();
+formData.append("descriptions", "[
+                                    {
+                                      "sourceInfo": "WORK_ORDER_INFO",
+                                      "sourceIdString": "3453453",
+                                      "fieldName": "file1"
+                                    },
+                                    {
+                                      "sourceInfo": "PURCHASE_ORDER_INFO",
+                                      "sourceIdString": "9678678",
+                                      "fieldName": "file2"
+                                    },
+                                    {
+                                      "sourceInfo": "ASSET_INFO",
+                                      "sourceIdString": "234234",
+                                      "fieldName": "file3"
+                                    }
+                                    ]");
+formData.append("file1", file1Blob,"workorderfile.txt");
+formData.append("file2", file2Blob,"purchaseorder.png");
+formData.append("file3", file3Blob, "assetfile.jpg");
+                                }
+                            </code>
+                        </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">descriptions</code>: &nbsp;&nbsp;&nbsp;&nbsp;JSON String array of the FileDescription object<br><br>
+                    <code class="language-markup">file1</code>: &nbsp;&nbsp;&nbsp;&nbsp;Upload the file for the Work Order from your local system<br><br>
+                    <code class="language-markup">file2</code>: &nbsp;&nbsp;&nbsp;&nbsp;Upload the file for the Purchase Order from your local system<br><br>
+                    <code class="language-markup">file3</code>: &nbsp;&nbsp;&nbsp;&nbsp; Upload the file for the Asset from your local system<br><br>
+                </td>
+            </tr>
+            <tr>
+                <td> Response Body:
+                    <div class="code-container">
+                        <pre>
+                                <code class="language-javascript">
+    {
+         "_maCn" : "UploadResponse",
+        "uploadedList": [
+                {
+                    "sourceInfo": "WORK_ORDER_INFO",
+                    "sourceIdString": "3453453",
+                    "fieldName": "file1"
+                },
+                {
+                    "sourceInfo": "PURCHASE_ORDER_INFO",
+                    "sourceIdString": "9678678",
+                    "fieldName": "file2"
+                },
+                {
+                    "sourceInfo": "ASSET_INFO",
+                    "sourceIdString": "234234",
+                    "fieldName": "file3"
+                }
+            ]
+ }
+                                </code>
+                            </pre>
+                    </div>
+                </td>
+                <td>
+                    <code class="language-markup">_maCn</code>: &nbsp;&nbsp;&nbsp;&nbsp;Specifies the response type<br><br>
+                    <code class="language-markup">uploadedList</code>: &nbsp;&nbsp;&nbsp;&nbsp;The details of the files that have been uploaded as part of this request<br><br>
+                </td>
+            </tr>
+        </table>
+        <br><br>
+    </div>
+    <div class='footer'>
+        &copy; 2025 Fiix by Rockwell Automation Inc. - API v2.48.1 | &nbsp;&nbsp; <a href="http://www.apache.org/licenses/LICENSE-2.0.html">Apache
+            License 2.0 </a>
+    </div>
+</body>
